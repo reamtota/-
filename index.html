@@ -1,0 +1,385 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متجر Mohammed Abd Elhadey - الدفع عبر Binance</title>
+<style>
+:root { --primary:#4a90e2; --danger:#e74c3c; }
+body {
+  font-family: Tahoma, Arial, sans-serif;
+  margin:0; padding:0;
+  background:#f5f5f5;
+  color:#222; direction:rtl;
+}
+header {
+  background:var(--primary);
+  color:#fff; padding:18px; text-align:center;
+}
+nav a {
+  color:#fff; margin:0 10px;
+  text-decoration:none; font-weight:bold;
+}
+.container { padding:20px; max-width:1100px; margin:0 auto; }
+.products {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:18px;
+}
+.product {
+  background:#fff;
+  padding:12px;
+  border-radius:10px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.08);
+  display:flex; flex-direction:column;
+}
+.product img { width:100%; height:140px; object-fit:cover; border-radius:8px; }
+.product h3 { margin:10px 0 6px; font-size:1.05rem; }
+.product p { margin:4px 0; color:#444; font-size:.95rem; }
+.actions { margin-top:auto; display:flex; gap:8px; }
+button {
+  background:var(--primary); color:#fff; border:none;
+  padding:9px 12px; border-radius:7px; cursor:pointer;
+}
+button:hover { opacity:.95; }
+.btn-danger { background:var(--danger); }
+footer {
+  background:#222; color:#fff;
+  text-align:center; padding:12px; margin-top:24px;
+}
+.cart {
+  position:fixed; top:90px; left:12px;
+  background:var(--primary); color:#fff;
+  padding:10px; border-radius:8px; cursor:pointer; z-index:1000;
+}
+.modal-backdrop {
+  position:fixed; inset:0; background:rgba(0,0,0,0.6);
+  display:flex; align-items:center; justify-content:center; z-index:2000;
+}
+.modal {
+  background:#151515; color:#fff;
+  border-radius:15px; padding:20px;
+  max-width:420px; width:90%; text-align:center;
+  box-shadow:0 8px 30px rgba(0,0,0,0.3);
+}
+.modal img { width:280px; max-width:90%; border-radius:12px; margin:20px 0; }
+.modal h3 { color:#f0b90b; margin:8px 0; }
+.modal p { margin:6px 0; color:#ccc; }
+.modal .buttons {
+  display:flex; gap:8px; justify-content:center; margin-top:10px;
+}
+#cart-modal ul { list-style:none; padding:0; }
+#cart-modal li { background:#222; color:#fff; padding:10px; margin:6px 0; border-radius:8px; }
+@media (max-width:540px){
+  .product img{height:120px;}
+  nav{font-size:.9rem;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>متجر Mohammed Abd Elhadey</h1>
+  <nav>
+    <a href="#logos">الشعارات</a>
+    <a href="#icons">الأيقونات</a>
+    <a href="#ebooks">الكتب</a>
+    <a href="#videos">الفيديوهات</a>
+    <a href="#images">الصور</a>
+    <a href="#contact">تواصل</a>
+    <a href="#admin">إدارة</a>
+  </nav>
+</header>
+
+<div class="cart" id="cart-btn" title="عرض السلة">🛒 سلة (<span id="cart-count">0</span>)</div>
+
+<div class="container" id="products-container"></div>
+
+<section id="contact" class="container">
+  <h2>تواصل معنا</h2>
+  <form id="contact-form">
+    <input type="text" id="contact-name" placeholder="اسمك" required>
+    <input type="email" id="contact-email" placeholder="البريد الإلكتروني" required>
+    <textarea id="contact-msg" placeholder="رسالتك" rows="5" required></textarea>
+    <button type="submit">إرسال</button>
+  </form>
+</section>
+
+<section id="admin" class="container">
+  <h2>إضافة منتج جديد</h2>
+  <div class="admin-box">
+    <form id="admin-form">
+      <select id="category" required>
+        <option value="">اختر القسم</option>
+        <option value="logos">الشعارات</option>
+        <option value="icons">الأيقونات</option>
+        <option value="ebooks">الكتب الإلكترونية</option>
+        <option value="videos">الفيديوهات</option>
+        <option value="images">الصور</option>
+      </select>
+      <input type="text" id="product-name" placeholder="اسم المنتج" required>
+      <input type="file" id="product-file" accept="image/*" required>
+      <textarea id="product-desc" placeholder="وصف المنتج" rows="3" required></textarea>
+      <input type="number" id="product-price" placeholder="السعر (USD)" min="0" step="0.01" required>
+      <div style="display:flex;gap:10px">
+        <button type="submit">إضافة المنتج</button>
+        <button type="button" id="clear-products" style="background:#777">مسح الكل</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  جميع الحقوق محفوظة © <span id="year"></span> Mohammed Abd Elhadey
+</footer>
+
+<!-- المودالات كما هي -->
+<div id="payment-modal" style="display:none;">
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3>الدفع عبر Binance Pay</h3>
+      <div id="email-step">
+        <p>أدخل بريدك الإلكتروني:</p>
+        <input type="email" id="buyer-email" placeholder="example@email.com"
+               style="width:90%;padding:10px;border-radius:6px;border:none;text-align:center;">
+        <div class="buttons" style="margin-top:15px;">
+          <button id="continue-btn" style="background:#f0b90b;color:#000;">متابعة</button>
+          <button id="close-modal" style="background:#777;">إلغاء</button>
+        </div>
+      </div>
+      <div id="qr-step" style="display:none;">
+        <p>امسح رمز QR لإتمام الدفع:</p>
+        <img id="modal-qr" src="binance_qr.png" alt="Binance Pay QR">
+        <p id="modal-order"></p>
+        <p id="buyer-email-display" style="color:#f0b90b;"></p>
+        <div class="buttons">
+          <button id="paid-btn" style="background:#f0b90b;color:#000;">✔ تم الدفع</button>
+          <button id="close-qr" style="background:#777;">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="cart-modal" style="display:none;">
+  <div class="modal-backdrop" id="cart-backdrop">
+    <div class="modal">
+      <h3>مشترياتك</h3>
+      <ul id="cart-list"></ul>
+      <button id="close-cart" style="background:#777;">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="code-modal" style="display:none;">
+  <div class="modal-backdrop" id="code-backdrop">
+    <div class="modal">
+      <h3>التحقق من الكود</h3>
+      <p>أدخل الكود المرسل إلى بريدك لتفعيل التحميل:</p>
+      <input type="text" id="code-input" placeholder="أدخل الكود هنا"
+             style="padding:10px;width:80%;border-radius:6px;border:none;text-align:center;">
+      <div class="buttons">
+        <button id="check-code" style="background:#f0b90b;color:#000;">تحقق</button>
+        <button id="cancel-code" style="background:#777;">إلغاء</button>
+      </div>
+      <a id="download-link" href="#" download style="display:none;margin-top:10px;color:#0f0;">⬇ تحميل المنتج</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const year=document.getElementById('year');
+  year.textContent=new Date().getFullYear();
+
+  const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+  const load=k=>JSON.parse(localStorage.getItem(k)||'null');
+  let products=load('products')||{logos:[],icons:[],ebooks:[],videos:[],images:[]};
+  let cart=load('cart')||[];
+
+  const productsContainer=document.getElementById('products-container');
+  const cartBtn=document.getElementById('cart-btn');
+  const cartCount=document.getElementById('cart-count');
+  const adminForm=document.getElementById('admin-form');
+  const clearBtn=document.getElementById('clear-products');
+  const contactForm=document.getElementById('contact-form');
+
+  const modal=document.getElementById('payment-modal');
+  const modalBackdrop=document.getElementById('modal-backdrop');
+  const modalOrder=document.getElementById('modal-order');
+  const emailStep=document.getElementById('email-step');
+  const qrStep=document.getElementById('qr-step');
+  const continueBtn=document.getElementById('continue-btn');
+  const buyerEmailInput=document.getElementById('buyer-email');
+  const buyerEmailDisplay=document.getElementById('buyer-email-display');
+  const paidBtn=document.getElementById('paid-btn');
+  const closeQR=document.getElementById('close-qr');
+  const closeModal=document.getElementById('close-modal');
+
+  const cartModal=document.getElementById('cart-modal');
+  const cartBackdrop=document.getElementById('cart-backdrop');
+  const cartList=document.getElementById('cart-list');
+  const closeCart=document.getElementById('close-cart');
+
+  const codeModal=document.getElementById('code-modal');
+  const codeInput=document.getElementById('code-input');
+  const checkCode=document.getElementById('check-code');
+  const cancelCode=document.getElementById('cancel-code');
+  const downloadLink=document.getElementById('download-link');
+  const codeBackdrop=document.getElementById('code-backdrop');
+
+  const renderProducts=()=>{
+    productsContainer.innerHTML='';
+    for(const cat in products){
+      if(products[cat].length===0)continue;
+      const sec=document.createElement('section');
+      sec.id=cat;
+      sec.innerHTML=`<h2>${cat}</h2>`;
+      const grid=document.createElement('div');
+      grid.className='products';
+      products[cat].forEach((p,i)=>{
+        const div=document.createElement('div');
+        div.className='product';
+        div.innerHTML=`
+          <img src="${p.image}" alt="${p.name}">
+          <h3>${p.name}</h3>
+          <p>${p.desc}</p>
+          <p>السعر: $${Number(p.price).toFixed(2)}</p>`;
+        const actions=document.createElement('div');
+        actions.className='actions';
+        const buy=document.createElement('button');
+        buy.textContent='شراء الآن';
+        buy.onclick=()=>openModal(cat,i);
+        const del=document.createElement('button');
+        del.textContent='حذف';
+        del.className='btn-danger';
+        del.onclick=()=>{
+          const email = prompt('أدخل بريدك الإلكتروني للتحقق:');
+          if(!email || !email.includes('@')){
+            alert('يرجى إدخال بريد إلكتروني صالح.');
+            return;
+          }
+          alert('تم إرسال الكود إلى بريدك الإلكتروني. (يرجى إدخاله في الخطوة التالية)');
+          const code = prompt('أدخل الكود المرسل إلى بريدك:');
+          if(code === 'abdelhadey'){
+            products[cat].splice(i,1);
+            save('products',products);
+            renderProducts();
+            alert('✅ تم حذف المنتج بنجاح.');
+          } else {
+            alert('❌ الكود غير صحيح. لم يتم حذف المنتج.');
+          }
+        };
+        actions.append(buy,del);
+        div.append(actions);
+        grid.append(div);
+      });
+      sec.append(grid);
+      productsContainer.append(sec);
+    }
+  };
+
+  const updateCart=()=>cartCount.textContent=cart.length;
+
+  const openModal=(cat,i)=>{
+    const p=products[cat][i];
+    modal.style.display='block';
+    emailStep.style.display='block';
+    qrStep.style.display='none';
+    buyerEmailInput.value='';
+    modalOrder.textContent=`${p.name} - السعر: $${p.price}`;
+  };
+  const closeM=()=>modal.style.display='none';
+  closeModal.onclick=closeM; closeQR.onclick=closeM;
+  modalBackdrop.onclick=e=>{if(e.target===modalBackdrop)closeM();};
+
+  continueBtn.onclick=()=>{
+    const email=buyerEmailInput.value.trim();
+    if(!email.includes('@'))return alert('يرجى إدخال بريد إلكتروني صحيح');
+    emailStep.style.display='none';
+    qrStep.style.display='block';
+    buyerEmailDisplay.textContent='البريد: '+email;
+  };
+
+  // ✅ تعديل الرسالة بعد الدفع
+  paidBtn.onclick=()=>{
+    const t=modalOrder.textContent;
+    const m=t.match(/(.+)\s-\sالسعر:\s\$(\d+(\.\d+)?)/);
+    if(m){
+      cart.push({name:m[1],price:+m[2],file:'downloadable-file.zip'});
+      save('cart',cart);
+      updateCart();
+      alert('✅ تم الدفع. حمل المنتج من السلة.');
+    }
+    closeM();
+  };
+
+  cartBtn.onclick=()=>{
+    if(cart.length===0)return alert('السلة فارغة');
+    cartModal.style.display='block';
+    cartList.innerHTML='';
+    cart.forEach((p,i)=>{
+      const li=document.createElement('li');
+      li.innerHTML=`
+        ${i+1}. ${p.name} - $${p.price}
+        <br><button style="background:#f0b90b;color:#000;margin-top:5px;" onclick="openCodeModal('${p.file}')">تحميل</button>`;
+      cartList.append(li);
+    });
+  };
+  closeCart.onclick=()=>cartModal.style.display='none';
+  cartBackdrop.onclick=e=>{if(e.target===cartBackdrop)cartModal.style.display='none';};
+
+  window.openCodeModal=(file)=>{
+    codeModal.style.display='block';
+    codeInput.value='';
+    downloadLink.style.display='none';
+    downloadLink.href=file;
+    downloadLink.textContent='⬇ تحميل المنتج';
+    checkCode.onclick=()=>{
+      if(codeInput.value.trim()==='mohammed'){
+        alert('✅ الكود صحيح! يمكنك الآن تحميل المنتج.');
+        downloadLink.style.display='block';
+      }else{
+        alert('❌ الكود غير صحيح');
+      }
+    };
+  };
+  cancelCode.onclick=()=>codeModal.style.display='none';
+  codeBackdrop.onclick=e=>{if(e.target===codeBackdrop)codeModal.style.display='none';};
+
+  adminForm.onsubmit=e=>{
+    e.preventDefault();
+    const cat=document.getElementById('category').value;
+    const name=document.getElementById('product-name').value.trim();
+    const file=document.getElementById('product-file').files[0];
+    const desc=document.getElementById('product-desc').value.trim();
+    const price=document.getElementById('product-price').value;
+    if(!cat||!name||!file||!desc||!price)return alert('املأ جميع الحقول');
+    const r=new FileReader();
+    r.onload=ev=>{
+      products[cat].push({name,image:ev.target.result,desc,price});
+      save('products',products);
+      renderProducts(); adminForm.reset();
+      alert('تمت إضافة المنتج');
+    };
+    r.readAsDataURL(file);
+  };
+  clearBtn.onclick=()=>{
+    if(confirm('مسح جميع المنتجات؟')){
+      products={logos:[],icons:[],ebooks:[],videos:[],images:[]};
+      save('products',products); renderProducts();
+    }
+  };
+
+  contactForm.onsubmit=e=>{
+    e.preventDefault();
+    const n=document.getElementById('contact-name').value.trim();
+    alert(`تم إرسال رسالتك بنجاح، شكرًا ${n}!`);
+    contactForm.reset();
+  };
+
+  renderProducts(); updateCart();
+});
+</script>
+</body>
+</html>
